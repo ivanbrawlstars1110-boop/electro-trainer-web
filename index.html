@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#10151d" />
+  <title>Electro Trainer — учебный электростенд</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1118;
+      --panel: #151d27;
+      --panel-2: #1b2632;
+      --line: #2b3948;
+      --text: #edf3f8;
+      --muted: #91a1b2;
+      --green: #67ddb0;
+      --green-dark: #193b33;
+      --amber: #f0bf72;
+      --red: #ff7777;
+      --blue: #83b9ff;
+      --shadow: 0 16px 40px rgba(0,0,0,.2);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: radial-gradient(ellipse at 50% -25%, #1d2b37 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .app { width: min(1180px, 100%); margin: 0 auto; padding: 18px 22px 30px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding: 8px 0 18px; border-bottom:1px solid rgba(145,161,178,.16); }
+    .brand { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:800; letter-spacing:-.3px; }
+    .brand-mark { width:34px; height:34px; display:grid; place-items:center; color:#0d211a; background:var(--green); border-radius:11px; font-size:19px; }
+    .mode-pill { color:#b6c4d2; border:1px solid #344452; background:#17212b; border-radius:999px; padding:7px 10px; font-size:11px; white-space:nowrap; }
+    .mode-dot { display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--green); box-shadow:0 0 10px #67ddb088; }
+    .hero { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:27px 0 21px; }
+    .eyebrow { color:var(--green); font-size:10px; font-weight:800; letter-spacing:1.6px; }
+    h1 { margin:7px 0 7px; font-size:clamp(25px, 5vw, 36px); letter-spacing:-1.1px; line-height:1.1; }
+    .hero p { max-width:650px; margin:0; color:var(--muted); font-size:13px; line-height:1.55; }
+    .hero-badge { flex:0 0 auto; width:58px; height:58px; display:grid; place-items:center; border-radius:18px; color:var(--green); background:linear-gradient(145deg,#1d3935,#17262b); border:1px solid #31534c; font-size:26px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:15px; align-items:start; }
+    .main-column { min-width:0; }
+    .panel { background:linear-gradient(180deg,rgba(25,35,47,.97),rgba(18,26,36,.98)); border:1px solid var(--line); border-radius:15px; box-shadow:var(--shadow); }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 16px 12px; }
+    .panel-title { font-size:13px; font-weight:800; }
+    .subtle { color:var(--muted); font-size:11px; }
+    .toolbar { padding:0 14px 14px; }
+    .toolbar-label { margin:2px 0 9px; color:#9eafbf; font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+    .palette { display:flex; flex-wrap:wrap; gap:7px; }
+    .tool-btn, .secondary-btn, .primary-btn, .danger-btn, .small-btn {
+      border:1px solid #3a4b5c; border-radius:9px; background:#202d3a; color:#dce7f0; cursor:pointer;
+      transition:transform .12s ease, border-color .12s ease, background .12s ease;
+    }
+    .tool-btn { padding:9px 10px; font-size:11px; font-weight:700; }
+    .tool-btn:active, .secondary-btn:active, .primary-btn:active, .danger-btn:active, .small-btn:active { transform:scale(.97); }
+    .tool-btn:hover, .secondary-btn:hover { border-color:#698096; background:#263747; }
+    .board-panel { margin-top:14px; overflow:hidden; }
+    .board-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-bottom:1px solid rgba(145,161,178,.13); }
+    .board-title { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; }
+    .board-count { color:var(--muted); font-size:10px; white-space:nowrap; }
+    .board-canvas { position:relative; min-height:410px; padding:18px; overflow:hidden; background-color:#101821; background-image:radial-gradient(#344657 1px, transparent 1px); background-size:20px 20px; }
+    .devices-grid { position:relative; z-index:2; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
+    .wires-layer { position:absolute; inset:0; z-index:1; width:100%; height:100%; overflow:visible; pointer-events:none; }
+    .wire-path { fill:none; stroke:#e7ad61; stroke-width:3; stroke-linecap:round; opacity:.9; pointer-events:stroke; cursor:pointer; }
+    .wire-path:hover { stroke:#ffe0a6; stroke-width:5; }
+    .wire-path.selected { stroke:var(--red); stroke-width:5; }
+    .device-card { min-width:0; padding:11px; border:1px solid #354555; border-radius:12px; background:linear-gradient(155deg,#1c2936,#18222d); box-shadow:0 6px 18px rgba(0,0,0,.18); }
+    .device-card.active { border-color:#459d7d; box-shadow:0 0 0 1px #459d7d33,0 6px 18px rgba(0,0,0,.18); }
+    .device-top { display:flex; align-items:flex-start; gap:8px; }
+    .device-icon { flex:0 0 31px; width:31px; height:31px; display:grid; place-items:center; border-radius:9px; background:#263a3a; color:var(--green); font-size:16px; }
+    .device-name { min-width:0; flex:1; }
+    .device-name strong { display:block; font-size:12px; letter-spacing:.2px; }
+    .device-name span { display:block; margin-top:3px; color:var(--muted); font-size:10px; line-height:1.3; }
+    .remove-btn { width:25px; height:25px; border:0; border-radius:7px; color:#8191a0; background:transparent; font-size:17px; cursor:pointer; }
+    .remove-btn:hover { color:var(--red); background:#4a292d; }
+    .terminals { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+    .terminal { min-width:40px; min-height:31px; padding:5px 7px; border:1px solid #53677a; border-radius:7px; background:#101a24; color:#dce8f2; font-size:10px; font-weight:800; cursor:pointer; touch-action:manipulation; }
+    .terminal small { display:block; margin-top:2px; color:#8295a7; font-size:8px; font-weight:500; }
+    .terminal.connected { border-color:#4b9e83; }
+    .terminal.pending { border-color:#f0bf72; background:#493922; color:#fff1d2; box-shadow:0 0 0 2px #f0bf7230; }
+    .device-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .action-btn { min-height:30px; padding:6px 9px; border:1px solid #475b6d; border-radius:8px; color:#dbe5ed; background:#253442; font-size:10px; font-weight:700; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+    .action-btn.press { border-color:#8b704b; background:#3a3024; color:#f4d9ae; }
+    .action-btn.on { border-color:#44886f; background:#1b3c33; color:#a4f0ce; }
+    .device-state { margin-left:auto; color:#8093a5; font-size:9px; }
+    .device-state.good { color:var(--green); }
+    .device-state.bad { color:var(--red); }
+    .empty-board { grid-column:1/-1; display:grid; place-items:center; min-height:240px; color:#8293a3; text-align:center; font-size:12px; line-height:1.6; }
+    .wire-help { display:flex; align-items:flex-start; gap:9px; margin:12px 0 0; padding:11px 12px; border:1px solid #334453; border-radius:10px; color:#aab8c6; background:#17222d; font-size:11px; line-height:1.5; }
+    .wire-help b { color:#f0c77f; }
+    .right-column { display:grid; gap:14px; }
+    .status-card { padding:15px; }
+    .status-row { display:flex; align-items:center; gap:9px; }
+    .status-lamp { width:10px; height:10px; flex:0 0 10px; border-radius:50%; background:#677887; box-shadow:0 0 0 4px #67788720; }
+    .status-lamp.good { background:var(--green); box-shadow:0 0 0 4px #67ddb020; }
+    .status-lamp.bad { background:var(--red); box-shadow:0 0 0 4px #ff777720; }
+    .status-main { font-size:12px; font-weight:800; }
+    .status-detail { margin:9px 0 0 19px; color:var(--muted); font-size:10px; line-height:1.55; }
+    .sim-controls { display:flex; gap:7px; margin-top:14px; }
+    .primary-btn, .secondary-btn, .danger-btn { min-height:37px; padding:8px 10px; font-size:10px; font-weight:800; }
+    .primary-btn { flex:1; border-color:#5cc89b; background:var(--green); color:#10241c; }
+    .secondary-btn { flex:1; }
+    .danger-btn { border-color:#70434a; color:#ffb5b5; background:#38242a; }
+    .guide-card { padding:15px; }
+    .guide-card h3 { margin:0 0 10px; font-size:12px; }
+    .guide-card p { margin:0 0 9px; color:#a8b6c4; font-size:10px; line-height:1.6; }
+    .guide-card p:last-child { margin-bottom:0; }
+    .guide-step { display:flex; gap:8px; margin:10px 0; color:#aebdca; font-size:10px; line-height:1.5; }
+    .step-num { flex:0 0 19px; width:19px; height:19px; display:grid; place-items:center; border-radius:6px; color:#b5f0d7; background:#234237; font-size:9px; font-weight:800; }
+    .legend { display:flex; flex-wrap:wrap; gap:9px; margin-top:10px; color:#9aabba; font-size:9px; }
+    .legend span { display:flex; align-items:center; gap:5px; }
+    .legend i { width:7px; height:7px; border-radius:50%; background:#e7ad61; }
+    .legend .green { background:var(--green); }
+    .notice { margin-top:14px; padding:12px 13px; border:1px solid #534831; border-radius:11px; color:#c8b99c; background:#2b261d; font-size:10px; line-height:1.55; }
+    footer { padding:20px 2px 0; color:#68798a; font-size:10px; line-height:1.5; text-align:center; }
+    .toast { position:fixed; z-index:20; left:50%; bottom:20px; transform:translate(-50%,20px); max-width:calc(100% - 32px); padding:10px 14px; border:1px solid #46596a; border-radius:10px; color:#e7eef5; background:#1c2935; box-shadow:var(--shadow); font-size:11px; opacity:0; pointer-events:none; transition:.2s; text-align:center; }
+    .toast.show { transform:translate(-50%,0); opacity:1; }
+    @media (max-width:820px) { .layout { grid-template-columns:1fr; } .right-column { grid-template-columns:repeat(2,minmax(0,1fr)); } .notice { grid-column:1/-1; } }
+    @media (max-width:560px) {
+      .app { padding:12px 12px 24px; }
+      .topbar { padding-bottom:13px; }
+      .brand { font-size:15px; }
+      .mode-pill { font-size:9px; padding:6px 8px; }
+      .hero { padding:22px 0 17px; }
+      .hero p { font-size:11px; }
+      .hero-badge { width:45px; height:45px; border-radius:14px; font-size:20px; }
+      .devices-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+      .board-canvas { padding:10px; min-height:370px; }
+      .device-card { padding:8px; }
+      .device-icon { width:27px; height:27px; flex-basis:27px; }
+      .device-name strong { font-size:11px; }
+      .device-name span { font-size:9px; }
+      .terminals { gap:5px; margin-top:9px; }
+      .terminal { min-width:34px; min-height:30px; padding:4px 5px; font-size:9px; }
+      .terminal small { font-size:7px; }
+      .action-btn { min-height:29px; padding:5px 7px; font-size:9px; }
+      .right-column { grid-template-columns:1fr; }
+      .notice { grid-column:auto; }
+      .panel-head { padding:13px 13px 10px; }
+      .toolbar { padding:0 12px 12px; }
+      .tool-btn { padding:8px 9px; font-size:10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">ϟ</div><span>Electro Trainer</span></div>
+      <div class="mode-pill"><i class="mode-dot"></i>Учебная модель · 24 В</div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">ВИРТУАЛЬНЫЙ ЭЛЕКТРОСТЕНД</div>
+        <h1>Собери электрическую схему</h1>
+        <p>Соединяй реальные клеммы, нажимай кнопки и наблюдай, как работают контакторы и вспомогательные контакты.</p>
+      </div>
+      <div class="hero-badge">⚡</div>
+    </section>
+
+    <div class="layout">
+      <main class="main-column">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Добавить оборудование</div>
+            <span class="subtle">Нажми, чтобы добавить</span>
+          </div>
+          <div class="toolbar">
+            <div class="toolbar-label">Компоненты</div>
+            <div class="palette">
+              <button class="tool-btn" data-add="breaker">＋ Автомат</button>
+              <button class="tool-btn" data-add="stop">＋ Кнопка СТОП</button>
+              <button class="tool-btn" data-add="start">＋ Кнопка ПУСК</button>
+              <button class="tool-btn" data-add="contactor">＋ Контактор</button>
+              <button class="tool-btn" data-add="lamp">＋ Лампа</button>
+              <button class="tool-btn" data-add="overload">＋ Тепловое реле</button>
+              <button class="tool-btn" data-add="wago">＋ Клеммник</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel board-panel">
+          <div class="board-head">
+            <div class="board-title"><span class="mode-dot"></span>Рабочее поле</div>
+            <div class="board-count" id="boardCount">0 элементов · 0 проводов</div>
+          </div>
+          <div class="board-canvas" id="boardCanvas">
+            <svg class="wires-layer" id="wiresLayer" aria-label="Соединительные провода"></svg>
+            <div class="devices-grid" id="devicesGrid"></div>
+          </div>
+        </section>
+
+        <div class="wire-help">
+          <span>↗</span>
+          <div><b>Как соединять:</b> нажми на первую клемму, затем на вторую. Между ними появится провод. Чтобы удалить провод, нажми на него. Для удобства подключай к одной клемме несколько проводов, когда нужна разветвлённая цепь.</div>
+        </div>
+      </main>
+
+      <aside class="right-column">
+        <section class="panel status-card">
+          <div class="panel-head" style="padding:0 0 13px"><div class="panel-title">Состояние схемы</div></div>
+          <div class="status-row"><i class="status-lamp" id="statusLamp"></i><div class="status-main" id="statusMain">Питание готово</div></div>
+          <div class="status-detail" id="statusDetail">Цепь пока не замкнута. Удержи кнопку ПУСК, чтобы включить контактор.</div>
+          <div class="sim-controls">
+            <button class="primary-btn" id="resetExample">Вернуть пример</button>
+            <button class="secondary-btn" id="clearWires">Убрать провода</button>
+          </div>
+        </section>
+
+        <section class="panel guide-card">
+          <h3>Задание: самоподхват контактора</h3>
+          <div class="guide-step"><span class="step-num">1</span><span>Удержи <b>ПУСК</b>. Катушка KM1 должна включиться.</span></div>
+          <div class="guide-step"><span class="step-num">2</span><span>Отпусти ПУСК. KM1 должен остаться включённым через контакт 13–14.</span></div>
+          <div class="guide-step"><span class="step-num">3</span><span>Нажми <b>СТОП</b>. Катушка должна отключиться, а лампа погаснуть.</span></div>
+          <div class="legend"><span><i></i>Провод</span><span><i class="green"></i>Включённый элемент</span></div>
+        </section>
+
+        <div class="notice"><b>Важно.</b> Это учебная логическая модель на условных 24 В. Она не рассчитывает реальные токи, нагрев, токи короткого замыкания и не предназначена для проверки или выполнения реального монтажа.</div>
+      </aside>
+    </div>
+
+    <footer>Electro Trainer · Учебный симулятор электрических цепей · Изменения автоматически сохраняются в этом браузере на этом устройстве.</footer>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const icons = { source:'ϟ', breaker:'▤', stop:'■', start:'▶', contactor:'▥', lamp:'✦', overload:'⌁', wago:'⊞' };
+      const labels = { source:'Источник 24 В', breaker:'Автоматический выключатель', stop:'Кнопка СТОП · NC', start:'Кнопка ПУСК · NO', contactor:'Контактор с катушкой', lamp:'Сигнальная лампа', overload:'Тепловое реле', wago:'Клеммник WAGO' };
+      const prefixes = { source:'PS', breaker:'QF', stop:'SB', start:'SB', contactor:'KM', lamp:'HL', overload:'KK', wago:'X' };
+      const terminalSets = {
+        source:[['+24','плюс'],['0V','ноль']],
+        breaker:[['1','вход'],['2','выход']],
+        stop:[['1','NO'],['2','NC'],['3','NC'],['4','NO']],
+        start:[['1','NO'],['2','NC'],['3','NC'],['4','NO']],
+        contactor:[['A1','катушка'],['A2','катушка'],['13','NO'],['14','NO'],['21','NC'],['22','NC']],
+        lamp:[['L','питание'],['N','возврат']],
+        overload:[['95','NC'],['96','NC'],['97','NO'],['98','NO']],
+        wago:[['1','общая'],['2','общая'],['3','общая']]
+      };
+      const board = $('#boardCanvas');
+      const grid = $('#devicesGrid');
+      const svg = $('#wiresLayer');
+      let devices = [];
+      let wires = [];
+      let nextId = 1;
+      let pending = null;
+      let toastTimer = null;
+
+      function makeDevice(type, tag) {
+        const d = { id:nextId++, type, tag, pressed:false, on:true, tripped:false, coilOn:false, powered:false };
+        return d;
+      }
+      function initialExample() {
+        nextId = 1;
+        const ps = makeDevice('source','PS1');
+        const qf = makeDevice('breaker','QF1');
+        const sb1 = makeDevice('stop','SB1');
+        const sb2 = makeDevice('start','SB2');
+        const km = makeDevice('contactor','KM1');
+        const hl = makeDevice('lamp','HL1');
+        devices = [ps,qf,sb1,sb2,km,hl];
+        wires = [
+          [ps,'+24',qf,'1'],
+          [qf,'2',sb1,'2'],
+          [sb1,'3',sb2,'1'],
+          [sb1,'3',km,'13'],
+          [sb2,'4',km,'A1'],
+          [km,'14',km,'A1'],
+          [km,'A2',ps,'0V'],
+          [hl,'L',km,'A1'],
+          [hl,'N',ps,'0V']
+        ].map(([a,ta,b,tb]) => ({a:a.id,ta,b:b.id,tb}));
+        pending = null;
+        render();
+        notify('Пример самоподхвата загружен. Попробуй удержать ПУСК.');
+      }
+      function terminalKey(deviceId, terminal) { return `${deviceId}|${terminal}`; }
+      function getDevice(id) { return devices.find(d => d.id === id); }
+      function connectedKeys() {
+        const set = new Set();
+        wires.forEach(w => { set.add(terminalKey(w.a,w.ta)); set.add(terminalKey(w.b,w.tb)); });
+        return set;
+      }
+      function saveState() {
+        try { localStorage.setItem('electro-trainer-state-v1', JSON.stringify({ devices, wires, nextId })); } catch (_) {}
+      }
+      function loadSavedState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('electro-trainer-state-v1') || 'null');
+          if (saved && Array.isArray(saved.devices) && Array.isArray(saved.wires) && saved.devices.some(d => d.type === 'source')) {
+            devices = saved.devices;
+            wires = saved.wires;
+            nextId = Number(saved.nextId) || (Math.max(0, ...devices.map(d => Number(d.id) || 0)) + 1);
+            render();
+            return;
+          }
+        } catch (_) {}
+        initialExample();
+      }
+      function render() {
+        grid.innerHTML = devices.map(d => {
+          const terms = terminalSets[d.type].map(([name,desc]) => {
+            const key = terminalKey(d.id,name);
+            const isConnected = wires.some(w => terminalKey(w.a,w.ta)===key || terminalKey(w.b,w.tb)===key);
+            const isPending = pending === key;
+            return `<button class="terminal ${isConnected?'connected':''} ${isPending?'pending':''}" data-terminal="${name}" data-device="${d.id}" aria-label="${d.tag}, клемма ${name}">${name}<small>${desc}</small></button>`;
+          }).join('');
+          let actions = '';
+          let state = '';
+          if (d.type === 'source') state = '<span class="device-state good">24 В</span>';
+          if (d.type === 'breaker') {
+            actions = `<button class="action-btn ${d.on?'on':''}" data-action="breaker" data-id="${d.id}">${d.on?'Включён':'Выключен'}</button>`;
+            state = `<span class="device-state ${d.on?'good':'bad'}">${d.on?'замкнут':'разомкнут'}</span>`;
+          }
+          if (d.type === 'stop' || d.type === 'start') {
+            const isStop = d.type === 'stop';
+            actions = `<button class="action-btn press" data-action="press" data-id="${d.id}">${isStop?'Удерживать СТОП':'Удерживать ПУСК'}</button>`;
+            state = `<span class="device-state ${d.pressed?'bad':''}">${d.pressed?'нажата':(isStop?'NC замкнут':'NO разомкнут')}</span>`;
+          }
+          if (d.type === 'contactor') {
+            actions = `<span class="device-state ${d.coilOn?'good':''}">${d.coilOn?'катушка включена':'катушка отключена'}</span>`;
+          }
+          if (d.type === 'lamp') state = `<span class="device-state ${d.powered?'good':''}">${d.powered?'горит':'не горит'}</span>`;
+          if (d.type === 'overload') {
+            actions = d.tripped
+              ? `<button class="action-btn on" data-action="overload-reset" data-id="${d.id}">Сбросить</button>`
+              : `<button class="action-btn press" data-action="overload-trip" data-id="${d.id}">Имитировать срабатывание</button>`;
+            state = `<span class="device-state ${d.tripped?'bad':'good'}">${d.tripped?'сработало':'норма'}</span>`;
+          }
+          if (d.type === 'wago') state = '<span class="device-state">общая шина</span>';
+          const active = (d.type==='contactor' && d.coilOn) || (d.type==='lamp' && d.powered);
+          const remove = d.type==='source' ? '' : `<button class="remove-btn" data-action="remove" data-id="${d.id}" aria-label="Удалить ${d.tag}" title="Удалить">×</button>`;
+          return `<article class="device-card ${active?'active':''}" data-card="${d.id}">
+            <div class="device-top"><div class="device-icon">${icons[d.type]}</div><div class="device-name"><strong>${d.tag}</strong><span>${labels[d.type]}</span></div>${remove}</div>
+            <div class="terminals">${terms}</div>
+            <div class="device-actions">${actions}${state}</div>
+          </article>`;
+        }).join('');
+        $('#boardCount').textContent = `${devices.length} элементов · ${wires.length} проводов`;
+        requestAnimationFrame(() => { drawWires(); updateStatus(); saveState(); });
+      }
+      function drawWires() {
+        const rect = board.getBoundingClientRect();
+        const width = Math.max(board.clientWidth,1);
+        const height = Math.max(board.scrollHeight,board.clientHeight,1);
+        svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+        svg.setAttribute('width',width);
+        svg.setAttribute('height',height);
+        svg.innerHTML = wires.map((w,index) => {
+          const a = $(`[data-device="${w.a}"][data-terminal="${CSS.escape(w.ta)}"]`,grid);
+          const b = $(`[data-device="${w.b}"][data-terminal="${CSS.escape(w.tb)}"]`,grid);
+          if (!a || !b) return '';
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          const x1 = ra.left + ra.width/2 - rect.left;
+          const y1 = ra.top + ra.height/2 - rect.top;
+          const x2 = rb.left + rb.width/2 - rect.left;
+          const y2 = rb.top + rb.height/2 - rect.top;
+          const bend = Math.max(28,Math.abs(x2-x1)*.38);
+          const dir = x2 >= x1 ? 1 : -1;
+          const d = `M ${x1} ${y1} C ${x1+bend*dir} ${y1}, ${x2-bend*dir} ${y2}, ${x2} ${y2}`;
+          return `<path class="wire-path" data-wire="${index}" d="${d}"/>`;
+        }).join('');
+      }
+      class UnionFind {
+        constructor() { this.parent = new Map(); }
+        find(x) { if (!this.parent.has(x)) this.parent.set(x,x); const p=this.parent.get(x); if(p!==x) this.parent.set(x,this.find(p)); return this.parent.get(x); }
+        join(a,b) { const ra=this.find(a), rb=this.find(b); if(ra!==rb) this.parent.set(ra,rb); }
+      }
+      function buildGraph(coilStates) {
+        const uf = new UnionFind();
+        devices.forEach(d => terminalSets[d.type].forEach(([t]) => uf.find(terminalKey(d.id,t))));
+        wires.forEach(w => uf.join(terminalKey(w.a,w.ta),terminalKey(w.b,w.tb)));
+        const join = (d,a,b) => uf.join(terminalKey(d.id,a),terminalKey(d.id,b));
+        devices.forEach(d => {
+          if (d.type==='breaker' && d.on) join(d,'1','2');
+          if (d.type==='stop' || d.type==='start') {
+            if (d.pressed) join(d,'1','4');
+            else join(d,'2','3');
+          }
+          if (d.type==='contactor') {
+            if (coilStates.get(d.id)) join(d,'13','14');
+            else join(d,'21','22');
+          }
+          if (d.type==='overload') {
+            if (d.tripped) join(d,'97','98');
+            else join(d,'95','96');
+          }
+          if (d.type==='wago') { join(d,'1','2'); join(d,'2','3'); }
+        });
+        return uf;
+      }
+      function evaluate() {
+        let coilStates = new Map(devices.filter(d=>d.type==='contactor').map(d=>[d.id,!!d.coilOn]));
+        let uf = null, shortCircuit = false;
+        const ps = devices.find(d=>d.type==='source');
+        for (let i=0;i<devices.length+3;i++) {
+          uf = buildGraph(coilStates);
+          const plus = ps ? uf.find(terminalKey(ps.id,'+24')) : null;
+          const zero = ps ? uf.find(terminalKey(ps.id,'0V')) : null;
+          shortCircuit = !!plus && plus===zero;
+          const next = new Map();
+          devices.filter(d=>d.type==='contactor').forEach(d => {
+            const a1 = uf.find(terminalKey(d.id,'A1'));
+            const a2 = uf.find(terminalKey(d.id,'A2'));
+            next.set(d.id,!shortCircuit && !!plus && !!zero && a1===plus && a2===zero);
+          });
+          let changed = false;
+          next.forEach((v,k)=>{ if(coilStates.get(k)!==v) changed=true; });
+          coilStates = next;
+          if (!changed) break;
+        }
+        uf = buildGraph(coilStates);
+        const plus = ps ? uf.find(terminalKey(ps.id,'+24')) : null;
+        const zero = ps ? uf.find(terminalKey(ps.id,'0V')) : null;
+        shortCircuit = !!plus && plus===zero;
+        devices.forEach(d => {
+          if (d.type==='contactor') d.coilOn = !shortCircuit && !!coilStates.get(d.id);
+          if (d.type==='lamp') d.powered = !shortCircuit && !!plus && !!zero && uf.find(terminalKey(d.id,'L'))===plus && uf.find(terminalKey(d.id,'N'))===zero;
+        });
+        return { shortCircuit, energized:devices.some(d=>(d.type==='contactor'&&d.coilOn)||(d.type==='lamp'&&d.powered)) };
+      }
+      function updateStatus() {
+        const result = evaluate();
+        const lamp = $('#statusLamp'), title=$('#statusMain'), detail=$('#statusDetail');
+        lamp.className = 'status-lamp' + (result.shortCircuit?' bad':result.energized?' good':'');
+        if (result.shortCircuit) {
+          title.textContent='Обнаружено соединение шин';
+          detail.textContent='В учебной схеме клеммы +24 В и 0 В оказались электрически соединены. Проверь провода и контакты.';
+        } else if (result.energized) {
+          title.textContent='Контактор включён';
+          detail.textContent='На катушке есть питание. Вспомогательный контакт KM замкнут, а подключённая лампа горит.';
+        } else {
+          title.textContent='Питание готово';
+          detail.textContent='Цепь управления разомкнута. Удержи кнопку ПУСК, чтобы включить контактор.';
+        }
+        devices.forEach(d => {
+          const card = $(`[data-card="${d.id}"]`);
+          if (!card) return;
+          card.classList.toggle('active',(d.type==='contactor'&&d.coilOn)||(d.type==='lamp'&&d.powered));
+          const state = $('.device-state',card);
+          if (state && d.type==='contactor') { state.textContent=d.coilOn?'катушка включена':'катушка отключена'; state.className='device-state '+(d.coilOn?'good':''); }
+          if (state && d.type==='lamp') { state.textContent=d.powered?'горит':'не горит'; state.className='device-state '+(d.powered?'good':''); }
+        });
+      }
+      function notify(message) {
+        const el=$('#toast'); el.textContent=message; el.classList.add('show');
+        clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2300);
+      }
+      function addDevice(type) {
+        const prefix=prefixes[type];
+        const count=devices.filter(d=>d.tag.startsWith(prefix)).length+1;
+        const tag=prefix+count;
+        devices.push(makeDevice(type,tag));
+        render(); notify(`${tag} добавлен на рабочее поле.`);
+      }
+      function handleTerminal(button) {
+        const id=Number(button.dataset.device), terminal=button.dataset.terminal;
+        const key=terminalKey(id,terminal);
+        if (!pending) { pending=key; render(); notify(`Выбрана клемма ${getDevice(id)?.tag} ${terminal}. Теперь выбери вторую.`); return; }
+        if (pending===key) { pending=null; render(); return; }
+        const [aId,aTerm]=pending.split('|');
+        const exists=wires.some(w=>(w.a===Number(aId)&&w.ta===aTerm&&w.b===id&&w.tb===terminal)||(w.b===Number(aId)&&w.tb===aTerm&&w.a===id&&w.ta===terminal));
+        if (exists) { pending=null; render(); notify('Такой провод уже есть.'); return; }
+        wires.push({a:Number(aId),ta:aTerm,b:id,tb:terminal});
+        pending=null; render(); notify('Провод добавлен.');
+      }
+      function removeDevice(id) {
+        const d=getDevice(id); if(!d) return;
+        devices=devices.filter(x=>x.id!==id);
+        wires=wires.filter(w=>w.a!==id&&w.b!==id);
+        pending=null; render(); notify(`${d.tag} удалён.`);
+      }
+
+      document.addEventListener('click', event => {
+        const terminal=event.target.closest('[data-terminal]');
+        if (terminal) { handleTerminal(terminal); return; }
+        const wire=event.target.closest('[data-wire]');
+        if (wire) { const index=Number(wire.dataset.wire); wires.splice(index,1); render(); notify('Провод удалён.'); return; }
+        const add=event.target.closest('[data-add]');
+        if (add) { addDevice(add.dataset.add); return; }
+        const action=event.target.closest('[data-action]');
+        if (!action) return;
+        const id=Number(action.dataset.id), d=getDevice(id);
+        if (!d) return;
+        if (action.dataset.action==='breaker') d.on=!d.on;
+        if (action.dataset.action==='overload-trip') d.tripped=true;
+        if (action.dataset.action==='overload-reset') d.tripped=false;
+        if (action.dataset.action==='remove') { removeDevice(id); return; }
+        if (action.dataset.action==='press') return;
+        render();
+      });
+      function pressStart(event) {
+        const action=event.target.closest('[data-action="press"]');
+        if (!action) return;
+        event.preventDefault();
+        const d=getDevice(Number(action.dataset.id)); if(!d) return;
+        d.pressed=true;
+        refreshButtonStates();
+        updateStatus();
+        saveState();
+      }
+      function refreshButtonStates() {
+        devices.filter(d=>d.type==='stop'||d.type==='start').forEach(d=>{
+          const card=$(`[data-card="${d.id}"]`); if(!card) return;
+          const action=$('[data-action="press"]',card);
+          const state=$('.device-state',card);
+          if(action) { action.classList.toggle('on',d.pressed); action.textContent=d.pressed?(d.type==='stop'?'СТОП нажат':'ПУСК нажат'):(d.type==='stop'?'Удерживать СТОП':'Удерживать ПУСК'); }
+          if(state) { state.textContent=d.pressed?'нажата':(d.type==='stop'?'NC замкнут':'NO разомкнут'); state.className='device-state '+(d.pressed?'bad':''); }
+        });
+      }
+      function pressEnd() {
+        const changed=devices.some(d=>(d.type==='stop'||d.type==='start')&&d.pressed);
+        if (!changed) return;
+        devices.forEach(d=>{ if(d.type==='stop'||d.type==='start') d.pressed=false; });
+        refreshButtonStates();
+        updateStatus();
+        saveState();
+      }
+      document.addEventListener('pointerdown',pressStart);
+      document.addEventListener('pointerup',pressEnd);
+      document.addEventListener('pointercancel',pressEnd);
+      document.addEventListener('visibilitychange',()=>{ if(document.hidden) pressEnd(); });
+      $('#resetExample').addEventListener('click',initialExample);
+      $('#clearWires').addEventListener('click',()=>{ wires=[]; pending=null; render(); notify('Все провода удалены.'); });
+      window.addEventListener('resize',()=>requestAnimationFrame(drawWires));
+      if ('ResizeObserver' in window) new ResizeObserver(()=>requestAnimationFrame(drawWires)).observe(board);
+      loadSavedState();
+    })();
+  </script>
+</body>
+</html>
